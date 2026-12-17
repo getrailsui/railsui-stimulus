@@ -27,7 +27,7 @@ class railsui_tooltip_default extends Controller {
     this.tippy = tippy(this.element, options);
   }
   disconnect() {
-    this.tippy.destroy();
+    this.tippy?.destroy();
   }
 }
 __publicField(railsui_tooltip_default, "values", {

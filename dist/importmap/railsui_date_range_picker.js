@@ -7,18 +7,26 @@ const currentDate = /* @__PURE__ */ new Date();
 const oneWeekLater = new Date(currentDate.getTime() + 7 * 24 * 60 * 60 * 1e3);
 class railsui_date_range_picker_default extends Controller {
   connect() {
-    this.rangeValue = this.rangeValue.map((dateString) => new Date(dateString));
+    const defaultDate = this.rangeValue.map((date) => this.parseDate(date));
     let self = this;
-    const picker = flatpickr(this.element, {
+    this.picker = flatpickr(this.element, {
       mode: this.modeValue,
       minDate: this.minDateValue,
       dateFormat: this.dateFormatValue,
-      defaultDate: this.rangeValue,
+      defaultDate,
       onChange: function(selectedDates, dateStr, instance) {
         self.setCurrentRange(instance);
       }
     });
-    this.setCurrentRange(picker);
+    this.setCurrentRange(this.picker);
+  }
+  disconnect() {
+    this.picker.destroy();
+  }
+  // `new Date('2023-11-18')` is midnight UTC, which is the previous day in
+  // time zones behind UTC. Parse date-only strings as local dates instead.
+  parseDate(date) {
+    return new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T00:00:00` : date);
   }
   setCurrentRange(picker) {
     const formatDate = (date) => {
@@ -28,6 +36,8 @@ class railsui_date_range_picker_default extends Controller {
     const range = picker.selectedDates.map(formatDate).join(" - ");
     if (this.hasLabelTarget) {
       this.labelTarget.textContent = range;
+    }
+    if (this.hasInputTarget) {
       this.inputTarget.value = picker.selectedDates;
     }
   }

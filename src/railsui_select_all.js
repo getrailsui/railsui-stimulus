@@ -4,21 +4,33 @@ export default class extends Controller {
   static targets = ['checkbox', 'selectAll']
 
   connect() {
-    this.selectAllTarget.addEventListener('change', this.selectAll.bind(this))
-    this.checkboxTargets.forEach(checkbox => {
-      checkbox.addEventListener('change', this.updateSelectAllState.bind(this))
-    })
     this.updateSelectAllState()
   }
 
-  selectAll() {
+  selectAllTargetConnected(element) {
+    element.addEventListener('change', this.selectAll)
+  }
+
+  selectAllTargetDisconnected(element) {
+    element.removeEventListener('change', this.selectAll)
+  }
+
+  checkboxTargetConnected(element) {
+    element.addEventListener('change', this.updateSelectAllState)
+  }
+
+  checkboxTargetDisconnected(element) {
+    element.removeEventListener('change', this.updateSelectAllState)
+  }
+
+  selectAll = () => {
     const isChecked = this.selectAllTarget.checked
     this.checkboxTargets.forEach(checkbox => {
       checkbox.checked = isChecked
     })
   }
 
-  updateSelectAllState() {
+  updateSelectAllState = () => {
     const checkedCount = this.checkboxTargets.filter(checkbox => checkbox.checked).length
     if (checkedCount === 0) {
       this.selectAllTarget.checked = false

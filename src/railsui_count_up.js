@@ -10,6 +10,11 @@ export default class extends Controller {
     this.createObserver()
   }
 
+  disconnect() {
+    this.observer.disconnect()
+    clearInterval(this.timer)
+  }
+
   createObserver() {
     const options = {
       root: null,
@@ -41,11 +46,11 @@ export default class extends Controller {
     let current = start
     let frame = 0
 
-    const timer = setInterval(() => {
+    this.timer = setInterval(() => {
       current += increment
       frame++
       if (frame >= totalFrames) {
-        clearInterval(timer)
+        clearInterval(this.timer)
         current = end
       }
       this.updateDisplay(current)

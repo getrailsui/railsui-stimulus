@@ -4,8 +4,8 @@
     "tippy.js": "https://unpkg.com/tippy.js@6.3.7/dist/tippy.esm.js",
     "@popperjs/core": "https://unpkg.com/@popperjs/core@2.11.8/dist/esm/index.js",
     "flatpickr": "https://unpkg.com/flatpickr@4.6.13/dist/esm/index.js",
-    "hotkeys-js": "https://unpkg.com/hotkeys-js@3.13.15/dist/hotkeys.esm.js",
-    "stimulus-use": "https://unpkg.com/stimulus-use@0.52.2/dist/index.js"
+    "hotkeys-js": "https://unpkg.com/hotkeys-js@4.1.4/dist/hotkeys-js.js",
+    "stimulus-use": "https://unpkg.com/stimulus-use@0.53.1/dist/index.js"
   },
   "scopes": {},
   "description": "Importmap configuration for railsui-stimulus. These are the CDN URLs for required dependencies using unpkg. You can also use different CDN providers like jsDelivr or JSPM, or pin specific versions via importmap-rails."

@@ -45,6 +45,6 @@ export default class extends Controller {
   }
 
   disconnect() {
-    this.tippy.destroy()
+    this.tippy?.destroy()
   }
 }
