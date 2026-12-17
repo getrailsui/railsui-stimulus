@@ -6,6 +6,10 @@ class railsui_count_up_default extends Controller {
   connect() {
     this.createObserver();
   }
+  disconnect() {
+    this.observer.disconnect();
+    clearInterval(this.timer);
+  }
   createObserver() {
     const options = {
       root: null,
@@ -32,11 +36,11 @@ class railsui_count_up_default extends Controller {
     const increment = (end - start) / totalFrames;
     let current = start;
     let frame = 0;
-    const timer = setInterval(() => {
+    this.timer = setInterval(() => {
       current += increment;
       frame++;
       if (frame >= totalFrames) {
-        clearInterval(timer);
+        clearInterval(this.timer);
         current = end;
       }
       this.updateDisplay(current);

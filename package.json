@@ -36,22 +36,25 @@
     "build-cjs": "esbuild src/index.js --format=cjs --target=es2020 --minify --bundle --sourcemap=external --external:@hotwired/stimulus --outfile=dist/railsui-stimulus.cjs",
     "build-esm": "esbuild src/index.js --format=esm --target=es2020 --minify --bundle --sourcemap=external --external:@hotwired/stimulus --outfile=dist/railsui-stimulus.module.js",
     "build-importmap": "node esbuild.importmap.js",
-    "test": "node test/build.test.js",
+    "test": "node test/build.test.js && node --test test/components.test.js",
     "test:ci": "bun run build && bun run test"
   },
   "license": "MIT",
   "dependencies": {
     "@hotwired/stimulus": "^3.2.2",
-    "esbuild": "^0.25.10",
-    "flatpickr": "4.6.13",
-    "hotkeys-js": "^3.13.15",
-    "stimulus-use": "^0.52.2",
+    "flatpickr": "^4.6.13",
+    "hotkeys-js": "^4.1.4",
+    "stimulus-use": "^0.53.1",
     "tippy.js": "^6.3.7"
   },
   "peerDependencies": {
     "@hotwired/stimulus": ">= 3.0.0",
-    "flatpickr": "4.6.13",
-    "stimulus-use": "0.52.2",
-    "tippy.js": "6.3.7"
+    "flatpickr": "^4.6.13",
+    "stimulus-use": ">= 0.52.2",
+    "tippy.js": "^6.3.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0"
   }
 }

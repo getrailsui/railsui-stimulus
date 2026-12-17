@@ -109,8 +109,8 @@ class railsui_combobox_default extends Controller {
   toggleClassesAndAria(element, isActive) {
     const addClasses = isActive ? this.activeClassValue : this.inactiveClassValue;
     const removeClasses = isActive ? this.inactiveClassValue : this.activeClassValue;
-    element.classList.add(...addClasses.split(" "));
-    element.classList.remove(...removeClasses.split(" "));
+    element.classList.add(...addClasses.split(" ").filter(Boolean));
+    element.classList.remove(...removeClasses.split(" ").filter(Boolean));
     element.setAttribute("aria-selected", isActive ? "true" : "false");
     const checkmark = element.querySelector("[data-railsui-combobox-target='checkmark']");
     if (checkmark) {

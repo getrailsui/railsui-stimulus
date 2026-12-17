@@ -4,17 +4,32 @@ var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "sy
 import { Controller } from "@hotwired/stimulus";
 import { useTransition, useClickOutside } from "stimulus-use";
 class railsui_modal_default extends Controller {
+  constructor() {
+    super(...arguments);
+    __publicField(this, "closeWithEsc", (event) => {
+      if (event.keyCode === 27 && !this.container.classList.contains("hidden")) {
+        this.close(event);
+      }
+    });
+    __publicField(this, "_onTeleportedClick", (event) => {
+      if (event.target.closest(
+        `[data-action*="${this.identifier}#close"]:not([data-action*="#closeWithEsc"])`
+      )) {
+        this.close(event);
+      }
+    });
+  }
   connect() {
-    this.originalParent = this.containerTarget.parentNode;
-    this.originalNextSibling = this.containerTarget.nextSibling;
-    if (this.teleportValue && this.containerTarget.parentNode !== document.body) {
-      document.body.appendChild(this.containerTarget);
+    this.container = this.containerTarget;
+    this.content = this.contentTarget;
+    if (this.teleportValue && this.container.parentNode !== document.body) {
+      this.teleport();
     }
     useTransition(this, {
-      element: this.contentTarget
+      element: this.content
     });
     useClickOutside(this, {
-      element: this.contentTarget
+      element: this.content
     });
   }
   open(event) {
@@ -34,28 +49,36 @@ class railsui_modal_default extends Controller {
     }
     this.close(event);
   }
-  closeWithEsc(event) {
-    if (event.keyCode === 27 && !this.containerTarget.classList.contains("hidden")) {
-      this.close(event);
-    }
-  }
   enableAppearance() {
-    this.containerTarget.classList.add("bg-black/80");
-    this.containerTarget.classList.remove("hidden");
+    this.container.classList.add("bg-black/80");
+    this.container.classList.remove("hidden");
   }
   disableAppearance() {
-    this.containerTarget.classList.add("hidden");
-    this.containerTarget.classList.remove("bg-black/80");
+    this.container.classList.add("hidden");
+    this.container.classList.remove("bg-black/80");
   }
   disconnect() {
-    this.toggleTransition();
-    if (this.teleportValue && this.originalParent) {
-      if (this.originalNextSibling) {
-        this.originalParent.insertBefore(this.containerTarget, this.originalNextSibling);
-      } else {
-        this.originalParent.appendChild(this.containerTarget);
-      }
-    }
+    this.leave();
+    this.disableAppearance();
+    if (this.teleported) this.restore();
+  }
+  teleport() {
+    this.originalParent = this.container.parentNode;
+    this.originalNextSibling = this.container.nextSibling;
+    document.body.appendChild(this.container);
+    this.teleported = true;
+    this.container.addEventListener("click", this._onTeleportedClick);
+    window.addEventListener("keyup", this.closeWithEsc);
+  }
+  restore() {
+    this.container.removeEventListener("click", this._onTeleportedClick);
+    window.removeEventListener("keyup", this.closeWithEsc);
+    const sibling = this.originalNextSibling;
+    this.originalParent.insertBefore(
+      this.container,
+      sibling?.parentNode === this.originalParent ? sibling : null
+    );
+    this.teleported = false;
   }
 }
 __publicField(railsui_modal_default, "targets", ["container", "content"]);

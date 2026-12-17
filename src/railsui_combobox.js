@@ -150,8 +150,8 @@ export default class extends Controller {
     const removeClasses = isActive ? this.inactiveClassValue : this.activeClassValue
 
     // Toggle classes
-    element.classList.add(...addClasses.split(' '))
-    element.classList.remove(...removeClasses.split(' '))
+    element.classList.add(...addClasses.split(' ').filter(Boolean))
+    element.classList.remove(...removeClasses.split(' ').filter(Boolean))
 
     // Update ARIA attributes
     element.setAttribute('aria-selected', isActive ? 'true' : 'false')

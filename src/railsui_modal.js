@@ -8,21 +8,22 @@ export default class extends Controller {
   }
 
   connect() {
-    // Store original parent for cleanup
-    this.originalParent = this.containerTarget.parentNode
-    this.originalNextSibling = this.containerTarget.nextSibling
+    // Hold on to the elements: once teleported they're outside of this
+    // controller's scope, so target lookups can no longer find them.
+    this.container = this.containerTarget
+    this.content = this.contentTarget
 
     // Teleport to body if enabled
-    if (this.teleportValue && this.containerTarget.parentNode !== document.body) {
-      document.body.appendChild(this.containerTarget)
+    if (this.teleportValue && this.container.parentNode !== document.body) {
+      this.teleport()
     }
 
     useTransition(this, {
-      element: this.contentTarget,
+      element: this.content,
     })
 
     useClickOutside(this, {
-      element: this.contentTarget,
+      element: this.content,
     })
   }
 
@@ -46,32 +47,62 @@ export default class extends Controller {
     this.close(event)
   }
 
-  closeWithEsc(event) {
-    if (event.keyCode === 27 && !this.containerTarget.classList.contains('hidden')) {
+  closeWithEsc = event => {
+    if (event.keyCode === 27 && !this.container.classList.contains('hidden')) {
       this.close(event)
     }
   }
 
   enableAppearance() {
-    this.containerTarget.classList.add('bg-black/80')
-    this.containerTarget.classList.remove('hidden')
+    this.container.classList.add('bg-black/80')
+    this.container.classList.remove('hidden')
   }
 
   disableAppearance() {
-    this.containerTarget.classList.add('hidden')
-    this.containerTarget.classList.remove('bg-black/80')
+    this.container.classList.add('hidden')
+    this.container.classList.remove('bg-black/80')
   }
 
   disconnect() {
-    this.toggleTransition()
+    this.leave()
+    this.disableAppearance()
 
-    // Return modal to original position if it was teleported
-    if (this.teleportValue && this.originalParent) {
-      if (this.originalNextSibling) {
-        this.originalParent.insertBefore(this.containerTarget, this.originalNextSibling)
-      } else {
-        this.originalParent.appendChild(this.containerTarget)
-      }
+    if (this.teleported) this.restore()
+  }
+
+  teleport() {
+    // Store original position for cleanup
+    this.originalParent = this.container.parentNode
+    this.originalNextSibling = this.container.nextSibling
+
+    document.body.appendChild(this.container)
+    this.teleported = true
+
+    // Stimulus doesn't handle data-action attributes outside of the
+    // controller's element, so close actions are handled here instead.
+    this.container.addEventListener('click', this._onTeleportedClick)
+    window.addEventListener('keyup', this.closeWithEsc)
+  }
+
+  restore() {
+    this.container.removeEventListener('click', this._onTeleportedClick)
+    window.removeEventListener('keyup', this.closeWithEsc)
+
+    const sibling = this.originalNextSibling
+    this.originalParent.insertBefore(
+      this.container,
+      sibling?.parentNode === this.originalParent ? sibling : null,
+    )
+    this.teleported = false
+  }
+
+  _onTeleportedClick = event => {
+    if (
+      event.target.closest(
+        `[data-action*="${this.identifier}#close"]:not([data-action*="#closeWithEsc"])`,
+      )
+    ) {
+      this.close(event)
     }
   }
 }

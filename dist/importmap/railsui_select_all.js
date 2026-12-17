@@ -3,31 +3,42 @@ var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { en
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 import { Controller } from "@hotwired/stimulus";
 class railsui_select_all_default extends Controller {
-  connect() {
-    this.selectAllTarget.addEventListener("change", this.selectAll.bind(this));
-    this.checkboxTargets.forEach((checkbox) => {
-      checkbox.addEventListener("change", this.updateSelectAllState.bind(this));
+  constructor() {
+    super(...arguments);
+    __publicField(this, "selectAll", () => {
+      const isChecked = this.selectAllTarget.checked;
+      this.checkboxTargets.forEach((checkbox) => {
+        checkbox.checked = isChecked;
+      });
     });
+    __publicField(this, "updateSelectAllState", () => {
+      const checkedCount = this.checkboxTargets.filter((checkbox) => checkbox.checked).length;
+      if (checkedCount === 0) {
+        this.selectAllTarget.checked = false;
+        this.selectAllTarget.indeterminate = false;
+      } else if (checkedCount === this.checkboxTargets.length) {
+        this.selectAllTarget.checked = true;
+        this.selectAllTarget.indeterminate = false;
+      } else {
+        this.selectAllTarget.checked = false;
+        this.selectAllTarget.indeterminate = true;
+      }
+    });
+  }
+  connect() {
     this.updateSelectAllState();
   }
-  selectAll() {
-    const isChecked = this.selectAllTarget.checked;
-    this.checkboxTargets.forEach((checkbox) => {
-      checkbox.checked = isChecked;
-    });
+  selectAllTargetConnected(element) {
+    element.addEventListener("change", this.selectAll);
   }
-  updateSelectAllState() {
-    const checkedCount = this.checkboxTargets.filter((checkbox) => checkbox.checked).length;
-    if (checkedCount === 0) {
-      this.selectAllTarget.checked = false;
-      this.selectAllTarget.indeterminate = false;
-    } else if (checkedCount === this.checkboxTargets.length) {
-      this.selectAllTarget.checked = true;
-      this.selectAllTarget.indeterminate = false;
-    } else {
-      this.selectAllTarget.checked = false;
-      this.selectAllTarget.indeterminate = true;
-    }
+  selectAllTargetDisconnected(element) {
+    element.removeEventListener("change", this.selectAll);
+  }
+  checkboxTargetConnected(element) {
+    element.addEventListener("change", this.updateSelectAllState);
+  }
+  checkboxTargetDisconnected(element) {
+    element.removeEventListener("change", this.updateSelectAllState);
   }
 }
 __publicField(railsui_select_all_default, "targets", ["checkbox", "selectAll"]);
