@@ -25,4 +25,7 @@ application.register('railsui-count-up', RailsuiCountUp)
 ### Options
 
 - `duration` - Defaults to `2000`.
+- `target` - The number to count up to.
 - `data-railsui-count-up` - Dictates presentation of the number. For example, adding a `%` sign appends `%`. Decimals are supported.
+
+With `prefers-reduced-motion: reduce` set, the final number shows straight away.

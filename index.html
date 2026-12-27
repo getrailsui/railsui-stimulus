@@ -259,7 +259,7 @@
             </div>
 
             <!-- combobox dropdown -->
-            <div data-railsui-combobox-target="list" data-transition-enter-from="opacity-0 scale-95" data-transition-enter-to="opacity-100 scale-100" data-transition-leave-from="opacity-100 scale-100" data-transition-leave-to="opacity-0 scale-95" data-action="keydown.esc->railsui-combobox#hideDropdown" class="absolute z-10 w-full mt-1 bg-white border rounded shadow-lg max-h-50 rounded-md overflow-y-auto  transition ease-in-out duration-200 origin-top hidden" role="listbox" aria-labelledby="combobox-label">
+            <div id="combobox-list" data-railsui-combobox-target="list" data-transition-enter-from="opacity-0 scale-95" data-transition-enter-to="opacity-100 scale-100" data-transition-leave-from="opacity-100 scale-100" data-transition-leave-to="opacity-0 scale-95" data-action="keydown.esc->railsui-combobox#hideDropdown" class="absolute z-10 w-full mt-1 bg-white border rounded shadow-lg max-h-50 rounded-md overflow-y-auto  transition ease-in-out duration-200 origin-top hidden" role="listbox" aria-labelledby="combobox-label">
               <!-- Search input inside dropdown -->
               <div class="p-2">
                 <label for="combobox-search" class="sr-only">Search</label>
@@ -358,11 +358,11 @@
             <p class="text-sm">Example usage in the context of a Rails app.</p>
             <div class="not-prose">
               <pre class="whitespace-pre-wrap"><code class="px-6 py-4 rounded-xl language-html">&lt;!-- Pass custom values (optional) --&gt;
-&lt;button type=&quot;button&quot; class=&quot;btn btn-white...&quot; data-controller=&quot;date-range-picker&quot;
-data-date-range-picker-date-format-value=&quot;m-d-Y&quot;
-data-date-range-picker-date-min-date-value=&quot;&lt;%= Date.today.year - 1 %&gt;&quot;&gt;
-  &lt;span data-date-range-picker-target=&quot;label&quot;&gt;&lt;/span&gt;
-  &lt;input type=&quot;hidden&quot; data-date-range-picker-target=&quot;input&quot;&gt;
+&lt;button type=&quot;button&quot; class=&quot;btn btn-white...&quot; data-controller=&quot;railsui-date-range-picker&quot;
+data-railsui-date-range-picker-date-format-value=&quot;m-d-Y&quot;
+data-railsui-date-range-picker-min-date-value=&quot;&lt;%= Date.today.year - 1 %&gt;&quot;&gt;
+  &lt;span data-railsui-date-range-picker-target=&quot;label&quot;&gt;&lt;/span&gt;
+  &lt;input type=&quot;hidden&quot; data-railsui-date-range-picker-target=&quot;input&quot;&gt;
 &lt;/button&gt;</code></pre>
             </div>
           </div>

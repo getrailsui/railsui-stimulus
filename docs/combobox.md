@@ -19,9 +19,11 @@ application.register('railsui-combobox', RailsuiCombobox)
 
 - Pass a `data-value` attribute to each combobox option to set the value of the hidden input field.
 
-- Ensure each option has a unique `id` attribute for proper filtering.
+- Give each option a unique `id` attribute. Options without one get a generated id so `aria-activedescendant` always points at a real element.
 
-- The combobox will automatically close when the user clicks outside of the combobox as well as using the escape key. You can navigate with arrows, the end key and tabbing.
+- The combobox will automatically close when the user clicks outside of the combobox as well as using the escape key. Focus goes back to the `box` when the list closes. You can navigate with the arrow keys and tabbing; the active option scrolls into view.
+
+- The `text` and `hiddenInput` targets are optional.
 
 - SVG icons are sourced from hero icons. You're welcome to use your own icons but you'll need to adjust the CSS and/or Stimulus targets as needed.
 
@@ -80,6 +82,7 @@ application.register('railsui-combobox', RailsuiCombobox)
 
   <!-- combobox dropdown -->
   <div
+    id="combobox-list"
     data-railsui-combobox-target="list"
     data-transition-enter-from="opacity-0 scale-95"
     data-transition-enter-to="opacity-100 scale-100"

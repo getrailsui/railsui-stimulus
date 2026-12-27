@@ -9,6 +9,18 @@ import { RailsuiModal } from 'railsui-stimulus'
 application.register('railsui-modal', RailsuiModal)
 ```
 
+### Accessibility
+
+- Opening the modal moves focus to the first focusable element inside the `content` target (or to an element with `autofocus`). If there is none, the content itself takes focus.
+- While the modal is open, Tab and Shift+Tab stay inside the content.
+- Closing the modal returns focus to the element that opened it.
+- The container gets `role="dialog"` unless the container or content already has a role. Keep `aria-modal="true"` and `aria-labelledby` on it as in the example.
+- `open` and `close` can be called without an event, for example from another controller.
+
+### Backdrop
+
+When the modal opens, the container gets the `bg-black/80` class. Tailwind doesn't scan `node_modules`, so your app only has that class if your own templates use it. If the container has no background color once open, the controller sets an 80% black background inline instead. To use your own backdrop, give the container a background class such as `bg-neutral-900/60`.
+
 ### Teleport Feature
 
 The modal supports an optional teleport feature that moves the modal container to the document body. This is useful when the modal is nested inside elements with `overflow: hidden` or other containing styles that would clip or constrain the modal.

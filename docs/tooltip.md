@@ -27,7 +27,23 @@ application.register('railsui-tooltip', RailsuiTooltip)
 </button>
 ```
 
+Tooltips open on hover and on keyboard focus, and Escape closes them. If the element can't take focus (a `span` or an icon, say), the controller gives it `tabindex="0"` so keyboard users can reach it. Changing `data-railsui-tooltip-content-value` updates the tooltip.
+
 ### Options
 
-- `content` - The content of the tooltip is placed here.
-- `allowHTML` - Allow HTML elements within the tooltip content. default: `false`
+Pass these as Stimulus values, for example `data-railsui-tooltip-placement-value="top"`.
+
+- `content` - The content of the tooltip. Required.
+- `allowHtml` - Allow HTML elements within the tooltip content. default: `false`
+- `animation` - default: `fade`
+- `arrow` - default: `true`
+- `delay` - `[show, hide]` in milliseconds. default: `[150, 0]`
+- `duration` - `[show, hide]` in milliseconds. default: `[300, 250]`
+- `followCursor` - Follow the mouse pointer. default: `false`
+- `interactive` - Let the pointer move into the tooltip. default: `false`
+- `interactiveBorder` - default: `15`
+- `maxWidth` - default: `350`
+- `offset` - `[skidding, distance]`. default: `[0, 10]`
+- `placement` - default: `bottom`
+- `touch` - default: `["hold", 500]`
+- `zIndex` - default: `9999`
