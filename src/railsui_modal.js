@@ -1,6 +1,25 @@
 import { Controller } from '@hotwired/stimulus'
 import { useTransition, useClickOutside } from 'stimulus-use'
 
+const FOCUSABLE = [
+  'a[href]',
+  'area[href]',
+  'button:not([disabled])',
+  'input:not([disabled]):not([type="hidden"])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  'iframe',
+  'audio[controls]',
+  'video[controls]',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(',')
+
+// Backdrop used when the container has no background of its own. The
+// `bg-black/80` class is still added for apps that generate it, but Tailwind
+// never scans node_modules, so most apps don't have that class.
+const BACKDROP = 'rgb(0 0 0 / 0.8)'
+
 export default class extends Controller {
   static targets = ['container', 'content']
   static values = {
@@ -12,6 +31,10 @@ export default class extends Controller {
     // controller's scope, so target lookups can no longer find them.
     this.container = this.containerTarget
     this.content = this.contentTarget
+
+    if (!this.container.hasAttribute('role') && !this.content.hasAttribute('role')) {
+      this.container.setAttribute('role', 'dialog')
+    }
 
     // Teleport to body if enabled
     if (this.teleportValue && this.container.parentNode !== document.body) {
@@ -27,28 +50,37 @@ export default class extends Controller {
     })
   }
 
+  get isOpen() {
+    return !this.container.classList.contains('hidden')
+  }
+
   open(event) {
-    event.preventDefault()
+    event?.preventDefault()
+    if (!this.isOpen) {
+      const active = document.activeElement
+      this._returnFocus = active && active !== document.body ? active : event?.currentTarget
+    }
     this.enableAppearance()
-    this.toggleTransition()
+    this.enter()
+    this._trapFocus()
   }
 
   close(event) {
-    event.preventDefault()
+    event?.preventDefault()
+    const wasOpen = this.isOpen
     this.leave()
     this.disableAppearance()
+    this._releaseFocus(wasOpen)
   }
 
   clickOutside(event) {
-    const action = event.target.dataset.action
-    if (action == 'click->modal#open' || action == 'click->modal#open:prevent') {
-      return
-    }
+    const opener = event.target.closest?.('[data-action]')
+    if (opener && opener.dataset.action.includes(`${this.identifier}#open`)) return
     this.close(event)
   }
 
   closeWithEsc = event => {
-    if (event.keyCode === 27 && !this.container.classList.contains('hidden')) {
+    if ((event.key === 'Escape' || event.keyCode === 27) && this.isOpen) {
       this.close(event)
     }
   }
@@ -56,16 +88,25 @@ export default class extends Controller {
   enableAppearance() {
     this.container.classList.add('bg-black/80')
     this.container.classList.remove('hidden')
+    if (!this._inlineBackdrop && this._hasNoBackground()) {
+      this.container.style.backgroundColor = BACKDROP
+      this._inlineBackdrop = true
+    }
   }
 
   disableAppearance() {
     this.container.classList.add('hidden')
     this.container.classList.remove('bg-black/80')
+    if (this._inlineBackdrop) {
+      this.container.style.backgroundColor = ''
+      this._inlineBackdrop = false
+    }
   }
 
   disconnect() {
     this.leave()
     this.disableAppearance()
+    this._releaseFocus(false)
 
     if (this.teleported) this.restore()
   }
@@ -104,5 +145,63 @@ export default class extends Controller {
     ) {
       this.close(event)
     }
+  }
+
+  // Focus management: move focus into the dialog on open, keep Tab and
+  // Shift+Tab inside it while open, and give focus back to whatever opened it.
+  _trapFocus() {
+    document.removeEventListener('keydown', this._onKeydown)
+    document.addEventListener('keydown', this._onKeydown)
+    if (!this.content.contains(document.activeElement)) this._focusFirst()
+  }
+
+  _releaseFocus(restore) {
+    document.removeEventListener('keydown', this._onKeydown)
+    const target = this._returnFocus
+    this._returnFocus = null
+    if (restore && target?.isConnected && typeof target.focus === 'function') target.focus()
+  }
+
+  _focusable() {
+    return [...this.content.querySelectorAll(FOCUSABLE)].filter(
+      element => !element.closest('[hidden]'),
+    )
+  }
+
+  _focusFirst() {
+    const target = this.content.querySelector('[autofocus]') || this._focusable()[0]
+    if (target) {
+      target.focus()
+    } else {
+      if (!this.content.hasAttribute('tabindex')) this.content.setAttribute('tabindex', '-1')
+      this.content.focus()
+    }
+  }
+
+  _onKeydown = event => {
+    if (event.key !== 'Tab' || !this.isOpen) return
+    const items = this._focusable()
+    const active = document.activeElement
+    if (!items.length) {
+      event.preventDefault()
+      return
+    }
+    const first = items[0]
+    const last = items[items.length - 1]
+    if (!this.content.contains(active)) {
+      event.preventDefault()
+      ;(event.shiftKey ? last : first).focus()
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
+
+  _hasNoBackground() {
+    const color = getComputedStyle(this.container).backgroundColor
+    return !color || color === 'transparent' || color === 'rgba(0, 0, 0, 0)'
   }
 }

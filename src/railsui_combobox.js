@@ -1,6 +1,10 @@
 import { Controller } from '@hotwired/stimulus'
 import { useTransition } from 'stimulus-use'
 
+let counter = 0
+const uniqueId = () => ++counter
+const savedDisplay = new WeakMap()
+
 export default class extends Controller {
   static targets = [
     'input',
@@ -24,7 +28,15 @@ export default class extends Controller {
 
     this.isOpen = false
     this.activeIndex = -1
+    this.ensureOptionIds()
     this.updateTabIndices()
+  }
+
+  // aria-activedescendant points at option ids, so every option needs one.
+  ensureOptionIds() {
+    this.optionTargets.forEach(option => {
+      if (!option.id) option.id = `${this.identifier}-option-${uniqueId()}`
+    })
   }
 
   toggleDropdown(event) {
@@ -46,17 +58,21 @@ export default class extends Controller {
       this.updateActiveDescendant()
     }
 
-    this.inputTarget.focus() // Focus the search input
+    if (this.hasInputTarget) this.inputTarget.focus() // Focus the search input
     this.updateTabIndices()
   }
 
   hideDropdown() {
+    // The search input and options are about to be hidden: don't strand
+    // keyboard focus on an element that disappears.
+    const hadFocus = this.listTarget.contains(document.activeElement)
     this.leave()
     this.boxTarget.setAttribute('aria-expanded', 'false')
     this.listTarget.setAttribute('aria-expanded', 'false')
     this.isOpen = false
     this.updateActiveDescendant()
     this.updateTabIndices()
+    if (hadFocus) this.boxTarget.focus()
   }
 
   handleOutsideClick(event) {
@@ -73,7 +89,7 @@ export default class extends Controller {
     this.optionTargets.forEach(option => {
       const text = option.textContent.toLowerCase()
       const isVisible = text.includes(searchTerm)
-      option.style.display = isVisible ? 'flex' : 'none'
+      this.setOptionVisible(option, isVisible)
       if (isVisible) hasVisibleOptions = true
     })
 
@@ -128,6 +144,7 @@ export default class extends Controller {
 
     this.activeIndex = index // Update active index
     this.updateActiveDescendant() // Refresh active descendant
+    visibleOptions[index].scrollIntoView?.({ block: 'nearest' })
   }
 
   updateActiveDescendant() {
@@ -138,6 +155,7 @@ export default class extends Controller {
       this.toggleClassesAndAria(option, isActive)
     })
 
+    if (!this.hasInputTarget) return
     if (this.activeIndex >= 0 && visibleOptions[this.activeIndex]) {
       this.inputTarget.setAttribute('aria-activedescendant', visibleOptions[this.activeIndex].id)
     } else {
@@ -150,8 +168,8 @@ export default class extends Controller {
     const removeClasses = isActive ? this.inactiveClassValue : this.activeClassValue
 
     // Toggle classes
-    element.classList.add(...addClasses.split(' ').filter(Boolean))
-    element.classList.remove(...removeClasses.split(' ').filter(Boolean))
+    element.classList.add(...addClasses.split(/\s+/).filter(Boolean))
+    element.classList.remove(...removeClasses.split(/\s+/).filter(Boolean))
 
     // Update ARIA attributes
     element.setAttribute('aria-selected', isActive ? 'true' : 'false')
@@ -182,15 +200,28 @@ export default class extends Controller {
   selectOptionByIndex(index) {
     const visibleOptions = this.getVisibleOptions()
     const option = visibleOptions[index]
+    if (!option) return
     const value = option.dataset.value || option.textContent.trim()
     const displayText = option.textContent.trim()
     this.updateDisplay(displayText, value)
   }
 
   updateDisplay(displayText, value = null) {
-    this.textTarget.textContent = displayText
+    if (this.hasTextTarget) this.textTarget.textContent = displayText
     this.hideDropdown()
-    this.hiddenInputTarget.value = value || displayText
+    if (this.hasHiddenInputTarget) this.hiddenInputTarget.value = value || displayText
+  }
+
+  // Filtering used to force `display: flex` on every visible option, which
+  // overrode the option's own display classes. Restore what it had instead.
+  setOptionVisible(option, visible) {
+    if (visible) {
+      if (option.style.display === 'none') option.style.display = savedDisplay.get(option) || ''
+      savedDisplay.delete(option)
+    } else if (option.style.display !== 'none') {
+      savedDisplay.set(option, option.style.display)
+      option.style.display = 'none'
+    }
   }
 
   getVisibleOptions() {
