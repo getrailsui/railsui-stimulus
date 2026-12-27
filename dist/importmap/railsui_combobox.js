@@ -3,6 +3,9 @@ var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { en
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 import { Controller } from "@hotwired/stimulus";
 import { useTransition } from "stimulus-use";
+let counter = 0;
+const uniqueId = () => ++counter;
+const savedDisplay = /* @__PURE__ */ new WeakMap();
 class railsui_combobox_default extends Controller {
   connect() {
     useTransition(this, {
@@ -10,7 +13,31 @@ class railsui_combobox_default extends Controller {
     });
     this.isOpen = false;
     this.activeIndex = -1;
+    this.ensureOptionIds();
+    this.selectedOption = this.findInitialSelection();
     this.updateTabIndices();
+  }
+  // The chosen option: the one matching the hidden input's value, or one the
+  // markup already marks as selected.
+  findInitialSelection() {
+    const value = this.hasHiddenInputTarget ? this.hiddenInputTarget.value : "";
+    return value && this.optionTargets.find(
+      (option) => (option.dataset.value || option.textContent.trim()) === value
+    ) || this.optionTargets.find((option) => option.getAttribute("aria-selected") === "true") || null;
+  }
+  updateSelection() {
+    this.optionTargets.forEach((option) => {
+      const chosen = option === this.selectedOption;
+      option.setAttribute("aria-selected", chosen ? "true" : "false");
+      const checkmark = option.querySelector("[data-railsui-combobox-target='checkmark']");
+      if (checkmark) checkmark.classList.toggle("hidden", !chosen);
+    });
+  }
+  // aria-activedescendant points at option ids, so every option needs one.
+  ensureOptionIds() {
+    this.optionTargets.forEach((option) => {
+      if (!option.id) option.id = `${this.identifier}-option-${uniqueId()}`;
+    });
   }
   toggleDropdown(event) {
     if (event.target === this.boxTarget || this.boxTarget.contains(event.target)) {
@@ -26,16 +53,18 @@ class railsui_combobox_default extends Controller {
       this.activeIndex = 0;
       this.updateActiveDescendant();
     }
-    this.inputTarget.focus();
+    if (this.hasInputTarget) this.inputTarget.focus();
     this.updateTabIndices();
   }
   hideDropdown() {
+    const hadFocus = this.listTarget.contains(document.activeElement);
     this.leave();
     this.boxTarget.setAttribute("aria-expanded", "false");
     this.listTarget.setAttribute("aria-expanded", "false");
     this.isOpen = false;
     this.updateActiveDescendant();
     this.updateTabIndices();
+    if (hadFocus) this.boxTarget.focus();
   }
   handleOutsideClick(event) {
     if (!this.element.contains(event.target)) {
@@ -48,7 +77,7 @@ class railsui_combobox_default extends Controller {
     this.optionTargets.forEach((option) => {
       const text = option.textContent.toLowerCase();
       const isVisible = text.includes(searchTerm);
-      option.style.display = isVisible ? "flex" : "none";
+      this.setOptionVisible(option, isVisible);
       if (isVisible) hasVisibleOptions = true;
     });
     if (this.hasNoresultsTarget) {
@@ -93,6 +122,7 @@ class railsui_combobox_default extends Controller {
     if (index >= visibleOptions.length) index = 0;
     this.activeIndex = index;
     this.updateActiveDescendant();
+    visibleOptions[index].scrollIntoView?.({ block: "nearest" });
   }
   updateActiveDescendant() {
     const visibleOptions = this.getVisibleOptions();
@@ -100,6 +130,7 @@ class railsui_combobox_default extends Controller {
       const isActive = index === this.activeIndex;
       this.toggleClassesAndAria(option, isActive);
     });
+    if (!this.hasInputTarget) return;
     if (this.activeIndex >= 0 && visibleOptions[this.activeIndex]) {
       this.inputTarget.setAttribute("aria-activedescendant", visibleOptions[this.activeIndex].id);
     } else {
@@ -109,13 +140,9 @@ class railsui_combobox_default extends Controller {
   toggleClassesAndAria(element, isActive) {
     const addClasses = isActive ? this.activeClassValue : this.inactiveClassValue;
     const removeClasses = isActive ? this.inactiveClassValue : this.activeClassValue;
-    element.classList.add(...addClasses.split(" ").filter(Boolean));
-    element.classList.remove(...removeClasses.split(" ").filter(Boolean));
-    element.setAttribute("aria-selected", isActive ? "true" : "false");
-    const checkmark = element.querySelector("[data-railsui-combobox-target='checkmark']");
-    if (checkmark) {
-      checkmark.classList.toggle("hidden", !isActive);
-    }
+    element.classList.add(...addClasses.split(/\s+/).filter(Boolean));
+    element.classList.remove(...removeClasses.split(/\s+/).filter(Boolean));
+    if (this.selectedOption !== void 0) this.updateSelection();
   }
   selectOption(event) {
     const option = event.currentTarget;
@@ -124,6 +151,11 @@ class railsui_combobox_default extends Controller {
     if (index !== -1) {
       this.activeIndex = index;
     }
+    this.choose(option);
+  }
+  choose(option) {
+    this.selectedOption = option;
+    this.updateSelection();
     const value = option.dataset.value || option.textContent.trim();
     const displayText = option.textContent.trim();
     this.updateDisplay(displayText, value);
@@ -131,14 +163,24 @@ class railsui_combobox_default extends Controller {
   selectOptionByIndex(index) {
     const visibleOptions = this.getVisibleOptions();
     const option = visibleOptions[index];
-    const value = option.dataset.value || option.textContent.trim();
-    const displayText = option.textContent.trim();
-    this.updateDisplay(displayText, value);
+    if (!option) return;
+    this.choose(option);
   }
   updateDisplay(displayText, value = null) {
-    this.textTarget.textContent = displayText;
+    if (this.hasTextTarget) this.textTarget.textContent = displayText;
     this.hideDropdown();
-    this.hiddenInputTarget.value = value || displayText;
+    if (this.hasHiddenInputTarget) this.hiddenInputTarget.value = value || displayText;
+  }
+  // Filtering used to force `display: flex` on every visible option, which
+  // overrode the option's own display classes. Restore what it had instead.
+  setOptionVisible(option, visible) {
+    if (visible) {
+      if (option.style.display === "none") option.style.display = savedDisplay.get(option) || "";
+      savedDisplay.delete(option);
+    } else if (option.style.display !== "none") {
+      savedDisplay.set(option, option.style.display);
+      option.style.display = "none";
+    }
   }
   getVisibleOptions() {
     return this.optionTargets.filter((option) => option.style.display !== "none");

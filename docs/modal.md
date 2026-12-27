@@ -1,6 +1,6 @@
 # Modal
 
-Fluid modals with the help of [stimulus-use](https://github.com/stimulus-use/stimulus-use) for transition effects. Hitting the Escape key closes the modal. Use the `close` method to toggle the modal directly with a button or close icon.
+Fluid modals with the help of [stimulus-use](https://github.com/stimulus-use/stimulus-use) for transition effects. Hitting the Escape key closes the modal, with or without the `closeWithEsc` action. While a modal is open the page behind it doesn't scroll, focus stays inside the modal, and closing it returns focus to the button that opened it. Use the `close` method to toggle the modal directly with a button or close icon.
 
 ## Usage
 
@@ -8,6 +8,18 @@ Fluid modals with the help of [stimulus-use](https://github.com/stimulus-use/sti
 import { RailsuiModal } from 'railsui-stimulus'
 application.register('railsui-modal', RailsuiModal)
 ```
+
+### Accessibility
+
+- Opening the modal moves focus to the first focusable element inside the `content` target (or to an element with `autofocus`). If there is none, the content itself takes focus.
+- While the modal is open, Tab and Shift+Tab stay inside the content.
+- Closing the modal returns focus to the element that opened it.
+- The container gets `role="dialog"` unless the container or content already has a role. Keep `aria-modal="true"` and `aria-labelledby` on it as in the example.
+- `open` and `close` can be called without an event, for example from another controller.
+
+### Backdrop
+
+When the modal opens, the container gets the `bg-black/80` class. Tailwind doesn't scan `node_modules`, so your app only has that class if your own templates use it. If the container has no background color once open, the controller sets an 80% black background inline instead. To use your own backdrop, give the container a background class such as `bg-neutral-900/60`.
 
 ### Teleport Feature
 

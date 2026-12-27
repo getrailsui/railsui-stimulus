@@ -34,6 +34,11 @@ class railsui_count_up_default extends Controller {
     const frameRate = 60;
     const totalFrames = Math.round(duration / 1e3 * frameRate);
     const increment = (end - start) / totalFrames;
+    clearInterval(this.timer);
+    if (this.reducedMotion) {
+      this.updateDisplay(end);
+      return;
+    }
     let current = start;
     let frame = 0;
     this.timer = setInterval(() => {
@@ -45,6 +50,9 @@ class railsui_count_up_default extends Controller {
       }
       this.updateDisplay(current);
     }, 1e3 / frameRate);
+  }
+  get reducedMotion() {
+    return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   }
   updateDisplay(value) {
     if (this.hasPercentage()) {

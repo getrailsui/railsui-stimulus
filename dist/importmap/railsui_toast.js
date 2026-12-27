@@ -9,11 +9,13 @@ class railsui_toast_default extends Controller {
       element: this.element
     });
     if (this.triggerOnLoadValue) {
-      this.toggleTransition();
+      this.toggle();
     }
   }
+  // Uses enter/leave rather than stimulus-use's toggleTransition: after a
+  // reconnect toggleTransition runs twice and the toast never changes state.
   toggle() {
-    this.toggleTransition();
+    this.transitioned ? this.leave() : this.enter();
   }
   hide() {
     this.leave();

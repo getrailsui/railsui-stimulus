@@ -1,5 +1,31 @@
 import { Controller } from '@hotwired/stimulus'
 import tippy from 'tippy.js'
+import { followCursor } from 'tippy.js'
+
+const NATIVELY_FOCUSABLE =
+  'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"])'
+
+// Hide an open tooltip with the Escape key (WCAG 1.4.13).
+const hideOnEscape = {
+  name: 'hideOnEscape',
+  defaultValue: true,
+  fn(instance) {
+    const onKeydown = event => {
+      if (event.key === 'Escape') instance.hide()
+    }
+    return {
+      onShow() {
+        document.addEventListener('keydown', onKeydown)
+      },
+      onHide() {
+        document.removeEventListener('keydown', onKeydown)
+      },
+      onDestroy() {
+        document.removeEventListener('keydown', onKeydown)
+      },
+    }
+  },
+}
 
 export default class extends Controller {
   static values = {
@@ -25,6 +51,13 @@ export default class extends Controller {
       return
     }
 
+    // Tooltips open on hover and on keyboard focus. Make sure keyboard users
+    // can reach the element: give it a tab stop if it can't take focus.
+    if (!this.element.matches(NATIVELY_FOCUSABLE) && !this.element.hasAttribute('tabindex')) {
+      this.element.setAttribute('tabindex', '0')
+      this._addedTabindex = true
+    }
+
     let options = {
       allowHTML: this.allowHtmlValue,
       animation: this.animationValue,
@@ -39,6 +72,12 @@ export default class extends Controller {
       placement: this.placementValue,
       touch: this.touchValue,
       zIndex: this.zIndexValue,
+      plugins: [hideOnEscape],
+    }
+
+    if (this.followCursorValue) {
+      options.followCursor = true
+      options.plugins.push(followCursor)
     }
 
     this.tippy = tippy(this.element, options)
@@ -46,5 +85,14 @@ export default class extends Controller {
 
   disconnect() {
     this.tippy?.destroy()
+    this.tippy = null
+    if (this._addedTabindex) {
+      this.element.removeAttribute('tabindex')
+      this._addedTabindex = false
+    }
+  }
+
+  contentValueChanged() {
+    if (this.tippy && this.hasContentValue) this.tippy.setContent(this.contentValue)
   }
 }

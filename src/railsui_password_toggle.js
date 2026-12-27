@@ -16,8 +16,14 @@ export default class extends Controller {
   _updateUI() {
     const isVisible = this.inputTarget.type === 'text'
 
+    // A toggle button keeps one label and reports its state with aria-pressed:
+    // "Show password, pressed". Changing the label too read as "Hide password,
+    // pressed". A label set in the markup is kept.
     this.toggleTarget.setAttribute('aria-pressed', isVisible)
-    this.toggleTarget.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password')
+    if (!this.toggleTarget.hasAttribute('aria-label') || this._ownsLabel) {
+      this.toggleTarget.setAttribute('aria-label', 'Show password')
+      this._ownsLabel = true
+    }
 
     if (this.hasIconShowTarget && this.hasIconHideTarget) {
       this.iconShowTarget.classList.toggle('hidden', isVisible)
