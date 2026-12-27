@@ -7,8 +7,11 @@ class railsui_range_default extends Controller {
     this.updateTrack();
   }
   updateTrack() {
-    const value = (this.rangeTarget.value - this.rangeTarget.min) / (this.rangeTarget.max - this.rangeTarget.min) * 100;
-    this.rangeTarget.style.setProperty("--range-fill", `${value}%`);
+    const { value, min, max } = this.rangeTarget;
+    const low = min === "" ? 0 : Number(min);
+    const high = max === "" ? 100 : Number(max);
+    const percent = high > low ? (Number(value) - low) / (high - low) * 100 : 0;
+    this.rangeTarget.style.setProperty("--range-fill", `${percent}%`);
   }
   onInput() {
     this.updateTrack();

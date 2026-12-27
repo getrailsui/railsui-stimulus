@@ -3,11 +3,37 @@ var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { en
 var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 import { Controller } from "@hotwired/stimulus";
 import tippy from "tippy.js";
+import { followCursor } from "tippy.js";
+const NATIVELY_FOCUSABLE = 'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, summary, [contenteditable]:not([contenteditable="false"])';
+const hideOnEscape = {
+  name: "hideOnEscape",
+  defaultValue: true,
+  fn(instance) {
+    const onKeydown = (event) => {
+      if (event.key === "Escape") instance.hide();
+    };
+    return {
+      onShow() {
+        document.addEventListener("keydown", onKeydown);
+      },
+      onHide() {
+        document.removeEventListener("keydown", onKeydown);
+      },
+      onDestroy() {
+        document.removeEventListener("keydown", onKeydown);
+      }
+    };
+  }
+};
 class railsui_tooltip_default extends Controller {
   connect() {
     if (!this.hasContentValue) {
       console.error("Tooltip Error: No content value provided", this.element);
       return;
+    }
+    if (!this.element.matches(NATIVELY_FOCUSABLE) && !this.element.hasAttribute("tabindex")) {
+      this.element.setAttribute("tabindex", "0");
+      this._addedTabindex = true;
     }
     let options = {
       allowHTML: this.allowHtmlValue,
@@ -22,12 +48,25 @@ class railsui_tooltip_default extends Controller {
       offset: this.offsetValue,
       placement: this.placementValue,
       touch: this.touchValue,
-      zIndex: this.zIndexValue
+      zIndex: this.zIndexValue,
+      plugins: [hideOnEscape]
     };
+    if (this.followCursorValue) {
+      options.followCursor = true;
+      options.plugins.push(followCursor);
+    }
     this.tippy = tippy(this.element, options);
   }
   disconnect() {
     this.tippy?.destroy();
+    this.tippy = null;
+    if (this._addedTabindex) {
+      this.element.removeAttribute("tabindex");
+      this._addedTabindex = false;
+    }
+  }
+  contentValueChanged() {
+    if (this.tippy && this.hasContentValue) this.tippy.setContent(this.contentValue);
   }
 }
 __publicField(railsui_tooltip_default, "values", {

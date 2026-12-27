@@ -7,9 +7,7 @@ class railsui_toggle_default extends Controller {
   constructor() {
     super(...arguments);
     __publicField(this, "_onKeydown", (event) => {
-      if (event.key === "Escape") {
-        this.toggleableTarget.classList.contains("hidden") || this.toggle();
-      }
+      if (event.key === "Escape" && this.transitioned) this.toggle();
     });
   }
   connect() {
@@ -22,10 +20,13 @@ class railsui_toggle_default extends Controller {
   disconnect() {
     document.removeEventListener("keydown", this._onKeydown);
   }
+  // Uses enter/leave rather than stimulus-use's toggleTransition: after a
+  // reconnect (Turbo restores, moved elements) toggleTransition runs twice and
+  // the element never changes state.
   toggle(event) {
-    const isOpen = !this.toggleableTarget.classList.contains("hidden");
-    this._setAria(!isOpen, event?.currentTarget);
-    this.toggleTransition();
+    const open = !this.transitioned;
+    this._setAria(open, event?.currentTarget);
+    open ? this.enter() : this.leave();
   }
   _setAria(expanded, trigger = this.element.querySelector('[data-action*="toggle"]')) {
     if (trigger) trigger.setAttribute("aria-expanded", expanded);
