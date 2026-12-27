@@ -44,7 +44,7 @@ class railsui_date_range_picker_default extends Controller {
       this.labelTarget.textContent = range;
     }
     if (this.hasInputTarget) {
-      this.inputTarget.value = picker.selectedDates;
+      this.inputTarget.value = picker.selectedDates.map((date) => picker.formatDate(date, this.dateFormatValue)).join(",");
     }
   }
 }

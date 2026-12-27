@@ -14,7 +14,24 @@ class railsui_combobox_default extends Controller {
     this.isOpen = false;
     this.activeIndex = -1;
     this.ensureOptionIds();
+    this.selectedOption = this.findInitialSelection();
     this.updateTabIndices();
+  }
+  // The chosen option: the one matching the hidden input's value, or one the
+  // markup already marks as selected.
+  findInitialSelection() {
+    const value = this.hasHiddenInputTarget ? this.hiddenInputTarget.value : "";
+    return value && this.optionTargets.find(
+      (option) => (option.dataset.value || option.textContent.trim()) === value
+    ) || this.optionTargets.find((option) => option.getAttribute("aria-selected") === "true") || null;
+  }
+  updateSelection() {
+    this.optionTargets.forEach((option) => {
+      const chosen = option === this.selectedOption;
+      option.setAttribute("aria-selected", chosen ? "true" : "false");
+      const checkmark = option.querySelector("[data-railsui-combobox-target='checkmark']");
+      if (checkmark) checkmark.classList.toggle("hidden", !chosen);
+    });
   }
   // aria-activedescendant points at option ids, so every option needs one.
   ensureOptionIds() {
@@ -125,11 +142,7 @@ class railsui_combobox_default extends Controller {
     const removeClasses = isActive ? this.inactiveClassValue : this.activeClassValue;
     element.classList.add(...addClasses.split(/\s+/).filter(Boolean));
     element.classList.remove(...removeClasses.split(/\s+/).filter(Boolean));
-    element.setAttribute("aria-selected", isActive ? "true" : "false");
-    const checkmark = element.querySelector("[data-railsui-combobox-target='checkmark']");
-    if (checkmark) {
-      checkmark.classList.toggle("hidden", !isActive);
-    }
+    if (this.selectedOption !== void 0) this.updateSelection();
   }
   selectOption(event) {
     const option = event.currentTarget;
@@ -138,6 +151,11 @@ class railsui_combobox_default extends Controller {
     if (index !== -1) {
       this.activeIndex = index;
     }
+    this.choose(option);
+  }
+  choose(option) {
+    this.selectedOption = option;
+    this.updateSelection();
     const value = option.dataset.value || option.textContent.trim();
     const displayText = option.textContent.trim();
     this.updateDisplay(displayText, value);
@@ -146,9 +164,7 @@ class railsui_combobox_default extends Controller {
     const visibleOptions = this.getVisibleOptions();
     const option = visibleOptions[index];
     if (!option) return;
-    const value = option.dataset.value || option.textContent.trim();
-    const displayText = option.textContent.trim();
-    this.updateDisplay(displayText, value);
+    this.choose(option);
   }
   updateDisplay(displayText, value = null) {
     if (this.hasTextTarget) this.textTarget.textContent = displayText;

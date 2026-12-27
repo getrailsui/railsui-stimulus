@@ -14,7 +14,10 @@ class railsui_password_toggle_default extends Controller {
   _updateUI() {
     const isVisible = this.inputTarget.type === "text";
     this.toggleTarget.setAttribute("aria-pressed", isVisible);
-    this.toggleTarget.setAttribute("aria-label", isVisible ? "Hide password" : "Show password");
+    if (!this.toggleTarget.hasAttribute("aria-label") || this._ownsLabel) {
+      this.toggleTarget.setAttribute("aria-label", "Show password");
+      this._ownsLabel = true;
+    }
     if (this.hasIconShowTarget && this.hasIconHideTarget) {
       this.iconShowTarget.classList.toggle("hidden", isVisible);
       this.iconHideTarget.classList.toggle("hidden", !isVisible);
