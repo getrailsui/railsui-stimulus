@@ -13,12 +13,14 @@ export default class extends Controller {
 
     // Trigger toggle
     if (this.triggerOnLoadValue) {
-      this.toggleTransition()
+      this.toggle()
     }
   }
 
+  // Uses enter/leave rather than stimulus-use's toggleTransition: after a
+  // reconnect toggleTransition runs twice and the toast never changes state.
   toggle() {
-    this.toggleTransition()
+    this.transitioned ? this.leave() : this.enter()
   }
 
   hide() {

@@ -43,6 +43,12 @@ export default class extends Controller {
     const totalFrames = Math.round((duration / 1000) * frameRate)
     const increment = (end - start) / totalFrames
 
+    clearInterval(this.timer)
+    if (this.reducedMotion) {
+      this.updateDisplay(end)
+      return
+    }
+
     let current = start
     let frame = 0
 
@@ -55,6 +61,10 @@ export default class extends Controller {
       }
       this.updateDisplay(current)
     }, 1000 / frameRate)
+  }
+
+  get reducedMotion() {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   }
 
   updateDisplay(value) {
