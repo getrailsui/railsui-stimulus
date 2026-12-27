@@ -229,3 +229,71 @@ test('count up stops counting on disconnect', async () => {
   await settle(60)
   assert.equal(element.textContent, textContent)
 })
+
+const dropdown = attributes => `
+  <div id="outside">
+    <div data-controller="railsui-dropdown">
+      <button id="trigger" type="button" data-action="click->railsui-dropdown#toggle click@window->railsui-dropdown#hide">Menu</button>
+      <div id="menu" class="hidden" data-railsui-dropdown-target="menu" ${attributes}>
+        <a id="first" href="#">First</a>
+        <a id="second" href="#">Second</a>
+        <button id="last" type="button">Last</button>
+      </div>
+    </div>
+    <button id="elsewhere" type="button">Elsewhere</button>
+  </div>`
+
+const key = name => document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true }))
+
+for (const [name, attributes] of [
+  ['dropdown', ''],
+  ['dropdown with Tailwind transitions', 'data-transition-enter-from="opacity-0" data-transition-enter-to="opacity-100" data-transition-leave-from="opacity-100" data-transition-leave-to="opacity-0"'],
+]) {
+  test(`${name} toggles, closes on outside click and keeps aria-expanded in step`, async () => {
+    await render('railsui-dropdown', components.RailsuiDropdown, dropdown(attributes))
+    const menu = $('#menu')
+
+    click($('#trigger'))
+    await settle()
+    assert.equal(menu.classList.contains('hidden'), false)
+    assert.equal($('#trigger').getAttribute('aria-expanded'), 'true')
+
+    click($('#elsewhere'))
+    await settle(100)
+    assert.equal(menu.classList.contains('hidden'), true)
+    assert.equal($('#trigger').getAttribute('aria-expanded'), 'false')
+  })
+
+  test(`${name} moves through items with the arrow keys and returns focus on Escape`, async () => {
+    await render('railsui-dropdown', components.RailsuiDropdown, dropdown(attributes))
+
+    $('#trigger').focus()
+    key('ArrowDown')
+    await settle()
+    assert.equal($('#menu').classList.contains('hidden'), false)
+    assert.equal(document.activeElement.id, 'first')
+
+    key('ArrowDown')
+    assert.equal(document.activeElement.id, 'second')
+    key('End')
+    assert.equal(document.activeElement.id, 'last')
+    key('ArrowDown')
+    assert.equal(document.activeElement.id, 'first', 'wraps to the top')
+    key('ArrowUp')
+    assert.equal(document.activeElement.id, 'last', 'wraps to the bottom')
+
+    key('Escape')
+    await settle(100)
+    assert.equal($('#menu').classList.contains('hidden'), true)
+    assert.equal(document.activeElement.id, 'trigger')
+  })
+}
+
+test('Escape leaves a closed dropdown and the focus alone', async () => {
+  await render('railsui-dropdown', components.RailsuiDropdown, dropdown(''))
+  $('#elsewhere').focus()
+  key('Escape')
+  await settle()
+  assert.equal($('#menu').classList.contains('hidden'), true)
+  assert.equal(document.activeElement.id, 'elsewhere')
+})
