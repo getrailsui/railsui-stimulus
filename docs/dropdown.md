@@ -4,9 +4,11 @@ Accessible, animated dropdowns powered by [Stimulus](https://stimulus.hotwired.d
 
 ## 💡 Features
 
-- Smooth transition animations (via stimulus-use)
-- Closes on outside click
-- Closes on Escape key
+- Smooth transition animations: a short fade and scale by default, or your own Tailwind classes
+- Respects prefers-reduced-motion
+- Closes on outside click and when focus leaves the menu
+- Closes on Escape and returns focus to the button
+- Arrow keys, Home and End move between items; ArrowDown on the button opens the menu
 - Automatically handles aria-expanded / aria-hidden for accessibility
 - Fully styleable with Tailwind CSS
 
@@ -47,10 +49,12 @@ application.register('railsui-dropdown', RailsuiDropdown)
   </button>
 
   <div
-    class="hidden transition transform origin-top-left absolute left-0 top-11 bg-white rounded-lg shadow-xl shadow-neutral-900/10 border border-neutral-200 md:w-[200px] w-full z-50 py-2 dark:bg-neutral-700 dark:shadow-neutral-900/50 dark:border-neutral-500/60 md:text-sm text-base font-medium text-neutral-600 dark:text-neutral-200"
+    class="hidden origin-top-left absolute left-0 top-11 bg-white rounded-lg shadow-xl shadow-neutral-900/10 border border-neutral-200 md:w-[200px] w-full z-50 py-2 dark:bg-neutral-700 dark:shadow-neutral-900/50 dark:border-neutral-500/60 md:text-sm text-base font-medium text-neutral-600 dark:text-neutral-200"
     data-railsui-dropdown-target="menu"
+    data-transition-enter-active="transition ease-out duration-100 motion-reduce:transition-none"
     data-transition-enter-from="opacity-0 scale-95"
     data-transition-enter-to="opacity-100 scale-100"
+    data-transition-leave-active="transition ease-in duration-75 motion-reduce:transition-none"
     data-transition-leave-from="opacity-100 scale-100"
     data-transition-leave-to="opacity-0 scale-95"
   >
@@ -66,3 +70,11 @@ application.register('railsui-dropdown', RailsuiDropdown)
   </div>
 </div>
 ```
+
+## Transitions
+
+Leave the `data-transition-*` attributes off and the menu fades and scales in over 100ms
+with no classes needed, which suits importmap apps where Tailwind never sees the package.
+Add them to use your own Tailwind classes instead. The `-active` classes hold the
+`transition` and duration for the whole animation, so put them there rather than on the
+menu itself.
