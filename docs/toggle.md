@@ -2,6 +2,8 @@
 
 Toggle appearance quickly and easily. Use [stimulus-use](https://github.com/stimulus-use/stimulus-use) to add transition effects.
 
+Escape closes one toggle at a time: the one holding focus, or else the one opened most recently. If focus was inside it, focus goes back to the button that opened it.
+
 ## Usage
 
 ```javascript

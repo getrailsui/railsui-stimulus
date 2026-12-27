@@ -20,6 +20,21 @@ const FOCUSABLE = [
 // never scans node_modules, so most apps don't have that class.
 const BACKDROP = 'rgb(0 0 0 / 0.8)'
 
+// Page scrolling is locked while any modal is open. Count them so closing one
+// of two stacked modals doesn't unlock the page under the other.
+let scrollLocks = 0
+let savedOverflow = ''
+const lockScroll = () => {
+  if (scrollLocks++ === 0) {
+    savedOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+  }
+}
+const unlockScroll = () => {
+  if (scrollLocks === 0) return
+  if (--scrollLocks === 0) document.documentElement.style.overflow = savedOverflow
+}
+
 export default class extends Controller {
   static targets = ['container', 'content']
   static values = {
@@ -86,6 +101,10 @@ export default class extends Controller {
   }
 
   enableAppearance() {
+    if (!this._scrollLocked) {
+      lockScroll()
+      this._scrollLocked = true
+    }
     this.container.classList.add('bg-black/80')
     this.container.classList.remove('hidden')
     if (!this._inlineBackdrop && this._hasNoBackground()) {
@@ -95,6 +114,10 @@ export default class extends Controller {
   }
 
   disableAppearance() {
+    if (this._scrollLocked) {
+      unlockScroll()
+      this._scrollLocked = false
+    }
     this.container.classList.add('hidden')
     this.container.classList.remove('bg-black/80')
     if (this._inlineBackdrop) {
@@ -179,7 +202,14 @@ export default class extends Controller {
   }
 
   _onKeydown = event => {
-    if (event.key !== 'Tab' || !this.isOpen) return
+    if (!this.isOpen) return
+    // Escape closes the modal whether or not the markup has the closeWithEsc
+    // action. That action still works: by its keyup the modal is closed.
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      this.close(event)
+      return
+    }
+    if (event.key !== 'Tab') return
     const items = this._focusable()
     const active = document.activeElement
     if (!items.length) {

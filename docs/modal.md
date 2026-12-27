@@ -1,6 +1,6 @@
 # Modal
 
-Fluid modals with the help of [stimulus-use](https://github.com/stimulus-use/stimulus-use) for transition effects. Hitting the Escape key closes the modal. Use the `close` method to toggle the modal directly with a button or close icon.
+Fluid modals with the help of [stimulus-use](https://github.com/stimulus-use/stimulus-use) for transition effects. Hitting the Escape key closes the modal, with or without the `closeWithEsc` action. While a modal is open the page behind it doesn't scroll, focus stays inside the modal, and closing it returns focus to the button that opened it. Use the `close` method to toggle the modal directly with a button or close icon.
 
 ## Usage
 

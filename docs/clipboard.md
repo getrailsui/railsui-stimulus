@@ -2,6 +2,8 @@
 
 A drop-in click-to-copy component with the help of [tippy.js](https://atomiks.github.io/tippyjs/)
 
+The tooltip says "Copied!" or, if the browser refused, "Copy failed". The same message goes to a visually hidden live region, so screen readers announce it too.
+
 ## Usage
 
 ```javascript

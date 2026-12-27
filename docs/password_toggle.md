@@ -7,7 +7,7 @@ A lightweight Stimulus controller to toggle password visibility in form fields. 
 ## ✨ Features
 
 - ✅ Toggle between `password` and `text` input types
-- ✅ Updates `aria-pressed` and `aria-label` automatically
+- ✅ Reports its state with `aria-pressed`. The label stays "Show password" (or the `aria-label` you set), so screen readers say "Show password, pressed" when the password is visible
 - ✅ Swaps visibility icons (`eye` / `eye-slash`)
 - ✅ No extra dependencies
 

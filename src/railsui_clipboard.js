@@ -1,6 +1,34 @@
 import { Controller } from '@hotwired/stimulus'
 import tippy from 'tippy.js'
 
+// One polite live region for the page, visually hidden, so screen readers hear
+// "Copied!" or "Copy failed" as well as seeing the tooltip.
+const announce = message => {
+  let region = document.getElementById('railsui-clipboard-status')
+  if (!region) {
+    region = document.createElement('div')
+    region.id = 'railsui-clipboard-status'
+    region.setAttribute('role', 'status')
+    region.setAttribute('aria-live', 'polite')
+    Object.assign(region.style, {
+      position: 'absolute',
+      width: '1px',
+      height: '1px',
+      padding: '0',
+      margin: '-1px',
+      overflow: 'hidden',
+      clip: 'rect(0, 0, 0, 0)',
+      whiteSpace: 'nowrap',
+      border: '0',
+    })
+    document.body.appendChild(region)
+  }
+  region.textContent = ''
+  setTimeout(() => {
+    region.textContent = message
+  }, 50)
+}
+
 export default class extends Controller {
   static targets = ['content']
 
@@ -13,7 +41,9 @@ export default class extends Controller {
     event.preventDefault()
     const element = event.currentTarget
     const copied = await this.writeText(this.textToCopy)
-    this.showFeedback(element, copied ? 'Copied!' : 'Copy failed')
+    const message = copied ? 'Copied!' : 'Copy failed'
+    announce(message)
+    this.showFeedback(element, message)
   }
 
   get textToCopy() {

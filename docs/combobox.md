@@ -23,6 +23,8 @@ application.register('railsui-combobox', RailsuiCombobox)
 
 - The combobox will automatically close when the user clicks outside of the combobox as well as using the escape key. Focus goes back to the `box` when the list closes. You can navigate with the arrow keys and tabbing; the active option scrolls into view.
 
+- `aria-selected` and the checkmark mark the chosen option. The highlighted option, which moves with the arrow keys, gets the `activeClass` classes and is announced through `aria-activedescendant`. On load, the chosen option is the one whose value matches the hidden input, or one the markup marks `aria-selected="true"`.
+
 - The `text` and `hiddenInput` targets are optional.
 
 - SVG icons are sourced from hero icons. You're welcome to use your own icons but you'll need to adjust the CSS and/or Stimulus targets as needed.

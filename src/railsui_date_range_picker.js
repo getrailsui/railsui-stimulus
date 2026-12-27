@@ -66,9 +66,12 @@ export default class extends Controller {
     }
 
     if (this.hasInputTarget) {
-      // Update formatting to match your data type needs
-      // See: https://flatpickr.js.org/options/
+      // Dates in the picker's dateFormat (Y-m-d unless set), joined by commas.
+      // This used to be each date's full JavaScript string, which depended on
+      // the visitor's time zone. Rails parses Y-m-d directly.
       this.inputTarget.value = picker.selectedDates
+        .map(date => picker.formatDate(date, this.dateFormatValue))
+        .join(',')
     }
 
     // Do something with the server to return dates

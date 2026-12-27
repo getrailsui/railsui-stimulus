@@ -719,3 +719,158 @@ test('select all works without a select-all box and follows removed rows', async
   assert.equal($('#all').indeterminate, false)
   assert.equal($('#all').checked, true)
 })
+
+const press = (k, target = document.activeElement || document.body, type = 'keydown') =>
+  target.dispatchEvent(new dom.window.KeyboardEvent(type, { key: k, bubbles: true, cancelable: true }))
+
+test('Escape closes only the toggle holding focus, then returns focus to its button', async () => {
+  await render(
+    'railsui-toggle',
+    components.RailsuiToggle,
+    `
+    <div id="a" data-controller="railsui-toggle">
+      <button id="a-btn" data-action="click->railsui-toggle#toggle">A</button>
+      <div id="a-panel" class="hidden" data-railsui-toggle-target="toggleable"><a id="a-link" href="#">in A</a></div>
+    </div>
+    <div id="b" data-controller="railsui-toggle">
+      <button id="b-btn" data-action="click->railsui-toggle#toggle">B</button>
+      <div id="b-panel" class="hidden" data-railsui-toggle-target="toggleable"><a href="#">in B</a></div>
+    </div>`,
+  )
+  click($('#a-btn'))
+  click($('#b-btn'))
+  await settle()
+  $('#a-link').focus()
+  press('Escape')
+  await settle()
+  assert.equal($('#a-btn').getAttribute('aria-expanded'), 'false')
+  assert.equal($('#b-btn').getAttribute('aria-expanded'), 'true')
+  assert.equal(document.activeElement.id, 'a-btn')
+  document.activeElement.blur()
+  press('Escape')
+  await settle()
+  assert.equal($('#b-btn').getAttribute('aria-expanded'), 'false')
+})
+
+test('modal closes on Escape without the closeWithEsc action and locks page scrolling', async () => {
+  await render(
+    'railsui-modal',
+    components.RailsuiModal,
+    `
+    <div data-controller="railsui-modal">
+      <button id="open" data-action="click->railsui-modal#open">Open</button>
+      <div id="container" class="hidden" data-railsui-modal-target="container">
+        <div class="hidden" data-railsui-modal-target="content"><button id="inside">Inside</button></div>
+      </div>
+    </div>`,
+  )
+  document.documentElement.style.overflow = 'auto'
+  click($('#open'))
+  await settle()
+  assert.equal(document.documentElement.style.overflow, 'hidden')
+  press('Escape')
+  await settle()
+  assert.ok($('#container').classList.contains('hidden'))
+  assert.equal(document.documentElement.style.overflow, 'auto')
+  document.documentElement.style.overflow = ''
+})
+
+test('select all skips disabled boxes, fires change, and ignores them for its own state', async () => {
+  await render(
+    'railsui-select-all',
+    components.RailsuiSelectAll,
+    `
+    <div data-controller="railsui-select-all">
+      <input id="all" type="checkbox" data-railsui-select-all-target="selectAll">
+      <input id="one" type="checkbox" data-railsui-select-all-target="checkbox">
+      <input id="locked" type="checkbox" disabled data-railsui-select-all-target="checkbox">
+    </div>`,
+  )
+  let changes = 0
+  $('#one').addEventListener('change', () => changes++)
+  click($('#all'))
+  assert.equal($('#one').checked, true)
+  assert.equal($('#locked').checked, false)
+  assert.equal(changes, 1)
+  assert.equal($('#all').checked, true)
+  assert.equal($('#all').indeterminate, false)
+})
+
+test('combobox marks the chosen option selected, not the highlighted one', async () => {
+  await render(
+    'railsui-combobox',
+    components.RailsuiCombobox,
+    `
+    <div data-controller="railsui-combobox">
+      <div id="box" data-railsui-combobox-target="box" data-action="click->railsui-combobox#toggleDropdown"></div>
+      <input type="hidden" value="2" data-railsui-combobox-target="hiddenInput">
+      <div data-railsui-combobox-target="list" class="hidden">
+        <input id="search" data-railsui-combobox-target="input" data-action="keydown->railsui-combobox#handleKeydown">
+        <div id="one" data-value="1" data-railsui-combobox-target="option">One <span id="c1" class="hidden" data-railsui-combobox-target="checkmark"></span></div>
+        <div id="two" data-value="2" data-railsui-combobox-target="option">Two <span id="c2" class="hidden" data-railsui-combobox-target="checkmark"></span></div>
+      </div>
+    </div>`,
+  )
+  click($('#box'))
+  await settle()
+  assert.equal($('#search').getAttribute('aria-activedescendant'), 'one')
+  assert.equal($('#one').getAttribute('aria-selected'), 'false')
+  assert.equal($('#two').getAttribute('aria-selected'), 'true')
+  assert.equal($('#c2').classList.contains('hidden'), false)
+  press('Enter', $('#search'))
+  await settle()
+  assert.equal($('#one').getAttribute('aria-selected'), 'true')
+  assert.equal($('#two').getAttribute('aria-selected'), 'false')
+  assert.equal($('#c1').classList.contains('hidden'), false)
+  assert.equal($('#c2').classList.contains('hidden'), true)
+})
+
+test('date range picker writes dates in its own format to the input', async () => {
+  await render(
+    'railsui-date-range-picker',
+    components.RailsuiDateRangePicker,
+    `<div data-controller="railsui-date-range-picker"
+      data-railsui-date-range-picker-min-date-value="2023-01-01"
+      data-railsui-date-range-picker-range-value='["2023-11-18", "2023-11-25"]'>
+      <input id="out" type="hidden" data-railsui-date-range-picker-target="input">
+    </div>`,
+  )
+  assert.equal($('#out').value, '2023-11-18,2023-11-25')
+})
+
+test('password toggle keeps one label and reports state with aria-pressed', async () => {
+  await render(
+    'railsui-password-toggle',
+    components.RailsuiPasswordToggle,
+    `<div data-controller="railsui-password-toggle">
+      <input id="pw" type="password" data-railsui-password-toggle-target="input">
+      <button id="eye" data-railsui-password-toggle-target="toggle" data-action="click->railsui-password-toggle#toggle"></button>
+    </div>`,
+  )
+  assert.equal($('#eye').getAttribute('aria-label'), 'Show password')
+  click($('#eye'))
+  assert.equal($('#pw').type, 'text')
+  assert.equal($('#eye').getAttribute('aria-pressed'), 'true')
+  assert.equal($('#eye').getAttribute('aria-label'), 'Show password')
+})
+
+test('clipboard announces the result in a live region', async () => {
+  // Node has its own navigator, which is the one the bundle sees.
+  Object.defineProperty(globalThis.navigator, 'clipboard', {
+    value: { writeText: async () => {} },
+    configurable: true,
+  })
+  await render(
+    'railsui-clipboard',
+    components.RailsuiClipboard,
+    `<div data-controller="railsui-clipboard">
+      <input value="ABC" data-railsui-clipboard-target="content">
+      <button id="copy" data-action="click->railsui-clipboard#copy">Copy</button>
+    </div>`,
+  )
+  click($('#copy'))
+  await settle(100)
+  const region = $('#railsui-clipboard-status')
+  assert.equal(region.getAttribute('role'), 'status')
+  assert.equal(region.textContent, 'Copied!')
+})

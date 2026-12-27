@@ -3,6 +3,8 @@
 Add a select all checkbox to a series of child checkboxes. If one or more of the children are checked then
 the parent checkbox becomes `indeterminate` until the rest are checked or unchecked entirely.
 
+Disabled checkboxes are left as they are and don't count towards the parent's state. Each checkbox that select all changes fires a bubbling `change` event, so other code listening to the checkboxes hears about it.
+
 ## Usage
 
 ```javascript

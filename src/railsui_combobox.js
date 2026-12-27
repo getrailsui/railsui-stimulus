@@ -29,7 +29,31 @@ export default class extends Controller {
     this.isOpen = false
     this.activeIndex = -1
     this.ensureOptionIds()
+    this.selectedOption = this.findInitialSelection()
     this.updateTabIndices()
+  }
+
+  // The chosen option: the one matching the hidden input's value, or one the
+  // markup already marks as selected.
+  findInitialSelection() {
+    const value = this.hasHiddenInputTarget ? this.hiddenInputTarget.value : ''
+    return (
+      (value &&
+        this.optionTargets.find(
+          option => (option.dataset.value || option.textContent.trim()) === value,
+        )) ||
+      this.optionTargets.find(option => option.getAttribute('aria-selected') === 'true') ||
+      null
+    )
+  }
+
+  updateSelection() {
+    this.optionTargets.forEach(option => {
+      const chosen = option === this.selectedOption
+      option.setAttribute('aria-selected', chosen ? 'true' : 'false')
+      const checkmark = option.querySelector("[data-railsui-combobox-target='checkmark']")
+      if (checkmark) checkmark.classList.toggle('hidden', !chosen)
+    })
   }
 
   // aria-activedescendant points at option ids, so every option needs one.
@@ -171,14 +195,10 @@ export default class extends Controller {
     element.classList.add(...addClasses.split(/\s+/).filter(Boolean))
     element.classList.remove(...removeClasses.split(/\s+/).filter(Boolean))
 
-    // Update ARIA attributes
-    element.setAttribute('aria-selected', isActive ? 'true' : 'false')
-
-    const checkmark = element.querySelector("[data-railsui-combobox-target='checkmark']")
-    if (checkmark) {
-      // Show the checkmark if active, otherwise hide it
-      checkmark.classList.toggle('hidden', !isActive)
-    }
+    // aria-selected and the checkmark mark the chosen option, not the
+    // highlighted one: the highlight is announced through
+    // aria-activedescendant on the search input.
+    if (this.selectedOption !== undefined) this.updateSelection()
   }
 
   selectOption(event) {
@@ -192,6 +212,12 @@ export default class extends Controller {
       this.activeIndex = index // Update active index
     }
 
+    this.choose(option)
+  }
+
+  choose(option) {
+    this.selectedOption = option
+    this.updateSelection()
     const value = option.dataset.value || option.textContent.trim()
     const displayText = option.textContent.trim()
     this.updateDisplay(displayText, value)
@@ -201,9 +227,7 @@ export default class extends Controller {
     const visibleOptions = this.getVisibleOptions()
     const option = visibleOptions[index]
     if (!option) return
-    const value = option.dataset.value || option.textContent.trim()
-    const displayText = option.textContent.trim()
-    this.updateDisplay(displayText, value)
+    this.choose(option)
   }
 
   updateDisplay(displayText, value = null) {
